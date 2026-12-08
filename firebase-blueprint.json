@@ -1,0 +1,372 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Trading profile and Demat margin balance for a verified user (PII-free).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the account owner."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name shown in the trading workspace."
+        },
+        "availableFunds": {
+          "type": "number",
+          "description": "Available INR Demat trading balance."
+        },
+        "usedMargin": {
+          "type": "number",
+          "description": "Margin currently blocked in open orders or positions."
+        },
+        "watchlist1": {
+          "type": "array",
+          "description": "Primary stock watchlist ticker symbols (max 30)."
+        },
+        "watchlist2": {
+          "type": "array",
+          "description": "Secondary stock watchlist ticker symbols (max 30)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when account was initialized."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest account update."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "availableFunds",
+        "usedMargin",
+        "watchlist1",
+        "watchlist2",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Holding": {
+      "title": "Holding",
+      "description": "Equity or intraday holding owned by the user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "symbol": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "companyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "exchange": {
+          "type": "string",
+          "enum": ["NSE", "BSE"]
+        },
+        "product": {
+          "type": "string",
+          "enum": ["CNC", "MIS", "MTF"]
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "avgPrice": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "symbol",
+        "companyName",
+        "exchange",
+        "product",
+        "quantity",
+        "avgPrice",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Buy or sell order record with terminal state locking.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "orderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "symbol": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "companyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "exchange": {
+          "type": "string",
+          "enum": ["NSE", "BSE"]
+        },
+        "side": {
+          "type": "string",
+          "enum": ["BUY", "SELL"]
+        },
+        "orderType": {
+          "type": "string",
+          "enum": ["MARKET", "LIMIT", "SL"]
+        },
+        "product": {
+          "type": "string",
+          "enum": ["CNC", "MIS", "MTF"]
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "price": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["OPEN", "EXECUTED", "CANCELLED"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "orderId",
+        "symbol",
+        "companyName",
+        "exchange",
+        "side",
+        "orderType",
+        "product",
+        "quantity",
+        "price",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MutualFundSip": {
+      "title": "MutualFundSip",
+      "description": "Active or paused Mutual Fund SIP or lumpsum investment.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fundId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fundName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["SIP", "LUMPSUM"]
+        },
+        "amount": {
+          "type": "number"
+        },
+        "sipDay": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "PAUSED", "CANCELLED"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "fundId",
+        "fundName",
+        "category",
+        "mode",
+        "amount",
+        "sipDay",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "IpoApplication": {
+      "title": "IpoApplication",
+      "description": "IPO bid application submitted via UPI mandate.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ipoId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "companyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "lots": {
+          "type": "number"
+        },
+        "bidPrice": {
+          "type": "number"
+        },
+        "totalAmount": {
+          "type": "number"
+        },
+        "upiId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["SUBMITTED", "ALLOTTED", "CANCELLED"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "ipoId",
+        "companyName",
+        "lots",
+        "bidPrice",
+        "totalAmount",
+        "upiId",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FundTransaction": {
+      "title": "FundTransaction",
+      "description": "Immutable ledger entry for Demat wallet deposits, withdrawals, and trade settlements.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["DEPOSIT", "WITHDRAW", "TRADE_DEBIT", "TRADE_CREDIT"]
+        },
+        "amount": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "type", "amount", "note", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Root user trading account and Demat wallet."
+    },
+    "/users/{userId}/holdings/{symbol}": {
+      "schema": { "$ref": "#/entities/Holding" },
+      "description": "User's equity and intraday holdings."
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "User's open, executed, and cancelled order book."
+    },
+    "/users/{userId}/sips/{sipId}": {
+      "schema": { "$ref": "#/entities/MutualFundSip" },
+      "description": "User's active and historical mutual fund investments."
+    },
+    "/users/{userId}/ipoApplications/{appId}": {
+      "schema": { "$ref": "#/entities/IpoApplication" },
+      "description": "User's IPO applications."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/FundTransaction" },
+      "description": "Immutable funds ledger for deposits, withdrawals, and trades."
+    }
+  }
+}

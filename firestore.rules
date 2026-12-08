@@ -1,0 +1,281 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Global Primitives
+    // =========================================================================
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSymbol(sym) {
+      return sym is string && sym.size() >= 1 && sym.size() <= 20 && sym.matches('^[A-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidWatchlist(listData) {
+      return listData is list &&
+        listData.size() <= 30 &&
+        (listData.size() == 0 || (listData[0] is string && listData[0].size() >= 1 && listData[0].size() <= 20));
+    }
+
+    // =========================================================================
+    // Validation Blueprints
+    // =========================================================================
+    function isValidUserAccount(data, userId) {
+      return data.uid is string && data.uid == userId && data.uid == request.auth.uid && isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.availableFunds is number && data.availableFunds >= 0 && data.availableFunds <= 1000000000 &&
+        data.usedMargin is number && data.usedMargin >= 0 && data.usedMargin <= 1000000000 &&
+        isValidWatchlist(data.watchlist1) &&
+        isValidWatchlist(data.watchlist2) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidHolding(data, userId) {
+      return data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid && isValidId(data.ownerId) &&
+        data.symbol is string && isValidSymbol(data.symbol) &&
+        data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 120 &&
+        data.exchange in ['NSE', 'BSE'] &&
+        data.product in ['CNC', 'MIS', 'MTF'] &&
+        data.quantity is number && data.quantity > 0 && data.quantity <= 1000000 &&
+        data.avgPrice is number && data.avgPrice > 0 && data.avgPrice <= 10000000 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data, userId, orderId) {
+      return data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid && isValidId(data.ownerId) &&
+        data.orderId is string && data.orderId == orderId && isValidId(data.orderId) &&
+        data.symbol is string && isValidSymbol(data.symbol) &&
+        data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 120 &&
+        data.exchange in ['NSE', 'BSE'] &&
+        data.side in ['BUY', 'SELL'] &&
+        data.orderType in ['MARKET', 'LIMIT', 'SL'] &&
+        data.product in ['CNC', 'MIS', 'MTF'] &&
+        data.quantity is number && data.quantity > 0 && data.quantity <= 1000000 &&
+        data.price is number && data.price > 0 && data.price <= 10000000 &&
+        data.status in ['OPEN', 'EXECUTED', 'CANCELLED'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSip(data, userId) {
+      return data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid && isValidId(data.ownerId) &&
+        data.fundId is string && isValidId(data.fundId) && data.fundId.size() <= 64 &&
+        data.fundName is string && data.fundName.size() >= 1 && data.fundName.size() <= 140 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+        data.mode in ['SIP', 'LUMPSUM'] &&
+        data.amount is number && data.amount >= 100 && data.amount <= 10000000 &&
+        data.sipDay is number && data.sipDay >= 1 && data.sipDay <= 28 &&
+        data.status in ['ACTIVE', 'PAUSED', 'CANCELLED'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidIpoApplication(data, userId) {
+      return data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid && isValidId(data.ownerId) &&
+        data.ipoId is string && isValidId(data.ipoId) && data.ipoId.size() <= 64 &&
+        data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 120 &&
+        data.lots is number && data.lots >= 1 && data.lots <= 15 &&
+        data.bidPrice is number && data.bidPrice > 0 && data.bidPrice <= 100000 &&
+        data.totalAmount is number && data.totalAmount > 0 && data.totalAmount <= 10000000 &&
+        data.upiId is string && data.upiId.size() >= 3 && data.upiId.size() <= 80 &&
+        data.status in ['SUBMITTED', 'ALLOTTED', 'CANCELLED'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data, userId) {
+      return data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid && isValidId(data.ownerId) &&
+        data.type in ['DEPOSIT', 'WITHDRAW', 'TRADE_DEBIT', 'TRADE_CREDIT'] &&
+        data.amount is number && data.amount > 0 && data.amount <= 1000000000 &&
+        data.note is string && data.note.size() >= 1 && data.note.size() <= 160 &&
+        data.createdAt is timestamp;
+    }
+
+    // =========================================================================
+    // Collection Rules
+    // =========================================================================
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll(['uid', 'displayName', 'availableFunds', 'usedMargin', 'watchlist1', 'watchlist2', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['uid', 'displayName', 'availableFunds', 'usedMargin', 'watchlist1', 'watchlist2', 'createdAt', 'updatedAt']) &&
+        isValidUserAccount(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserAccount(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['availableFunds', 'usedMargin', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['watchlist1', 'watchlist2', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+        );
+
+      allow delete: if false;
+
+      // Holdings & Positions subcollection (keyed by SYMBOL_PRODUCT e.g. RELIANCE_CNC)
+      match /holdings/{holdingId} {
+        allow get: if isOwner(userId) && isValidId(holdingId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId) &&
+          isValidId(holdingId) &&
+          incoming().keys().hasAll(['ownerId', 'symbol', 'companyName', 'exchange', 'product', 'quantity', 'avgPrice', 'updatedAt']) &&
+          incoming().keys().hasOnly(['ownerId', 'symbol', 'companyName', 'exchange', 'product', 'quantity', 'avgPrice', 'updatedAt']) &&
+          isValidHolding(incoming(), userId) &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isOwner(userId) &&
+          isValidId(holdingId) &&
+          isValidHolding(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().symbol == existing().symbol &&
+          incoming().product == existing().product &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['quantity', 'avgPrice', 'updatedAt']) &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow delete: if isOwner(userId) &&
+          isValidId(holdingId) &&
+          exists(/databases/$(database)/documents/users/$(userId));
+      }
+
+      // Orders subcollection
+      match /orders/{orderId} {
+        allow get: if isOwner(userId) && isValidId(orderId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId) &&
+          isValidId(orderId) &&
+          incoming().keys().hasAll(['ownerId', 'orderId', 'symbol', 'companyName', 'exchange', 'side', 'orderType', 'product', 'quantity', 'price', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['ownerId', 'orderId', 'symbol', 'companyName', 'exchange', 'side', 'orderType', 'product', 'quantity', 'price', 'status', 'createdAt', 'updatedAt']) &&
+          isValidOrder(incoming(), userId, orderId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isOwner(userId) &&
+          isValidId(orderId) &&
+          isValidOrder(incoming(), userId, orderId) &&
+          existing().status == 'OPEN' &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().orderId == existing().orderId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            (incoming().status in ['EXECUTED', 'CANCELLED'] && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'price', 'updatedAt'])) ||
+            (incoming().status == 'OPEN' && incoming().diff(existing()).affectedKeys().hasOnly(['price', 'quantity', 'updatedAt']))
+          ) &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow delete: if false;
+      }
+
+      // Mutual Fund SIPs subcollection
+      match /sips/{sipId} {
+        allow get: if isOwner(userId) && isValidId(sipId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId) &&
+          isValidId(sipId) &&
+          incoming().keys().hasAll(['ownerId', 'fundId', 'fundName', 'category', 'mode', 'amount', 'sipDay', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['ownerId', 'fundId', 'fundName', 'category', 'mode', 'amount', 'sipDay', 'status', 'createdAt', 'updatedAt']) &&
+          isValidSip(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isOwner(userId) &&
+          isValidId(sipId) &&
+          isValidSip(incoming(), userId) &&
+          existing().status != 'CANCELLED' &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().fundId == existing().fundId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'amount', 'sipDay', 'updatedAt']) &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow delete: if false;
+      }
+
+      // IPO Applications subcollection
+      match /ipoApplications/{appId} {
+        allow get: if isOwner(userId) && isValidId(appId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId) &&
+          isValidId(appId) &&
+          incoming().keys().hasAll(['ownerId', 'ipoId', 'companyName', 'lots', 'bidPrice', 'totalAmount', 'upiId', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['ownerId', 'ipoId', 'companyName', 'lots', 'bidPrice', 'totalAmount', 'upiId', 'status', 'createdAt', 'updatedAt']) &&
+          isValidIpoApplication(incoming(), userId) &&
+          incoming().status == 'SUBMITTED' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isOwner(userId) &&
+          isValidId(appId) &&
+          isValidIpoApplication(incoming(), userId) &&
+          existing().status == 'SUBMITTED' &&
+          incoming().status == 'CANCELLED' &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().ipoId == existing().ipoId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow delete: if false;
+      }
+
+      // Immutable Funds Ledger
+      match /transactions/{txId} {
+        allow get: if isOwner(userId) && isValidId(txId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId) &&
+          isValidId(txId) &&
+          incoming().keys().hasAll(['ownerId', 'type', 'amount', 'note', 'createdAt']) &&
+          incoming().keys().hasOnly(['ownerId', 'type', 'amount', 'note', 'createdAt']) &&
+          isValidTransaction(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}

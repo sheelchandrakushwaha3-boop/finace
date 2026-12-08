@@ -1,0 +1,6 @@
+{
+  "name": "AngelEdge",
+  "description": "Indian stock trading and Demat investment workspace with live NSE/BSE market charts, watchlists, portfolio analytics, mutual funds, IPOs, and instant order execution.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
